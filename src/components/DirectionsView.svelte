@@ -1,0 +1,116 @@
+<script>
+  import { playAudio, stopAudio } from '../lib/audio.js';
+
+  let {
+    section,
+    stepNumber = 1,
+    totalSteps = 3,
+    canGoBack = true,
+    onBack,
+    onBegin,
+    onNotify
+  } = $props();
+
+  function testAudio() {
+    const ok = playAudio(
+      'AUDIO-CHECK',
+      [{ speaker: 'Narrator', text: 'Audio check. Welcome to the TOEFL ITP Listening Comprehension section.' }],
+      (st) => {
+        if (st.error) onNotify?.(st.error, 4000);
+      }
+    );
+    if (!ok) {
+      onNotify?.('Web Speech API tidak tersedia di browser ini.', 3500);
+    }
+  }
+
+  function handleBack() {
+    stopAudio();
+    onBack?.();
+  }
+
+  function handleBegin() {
+    stopAudio();
+    onBegin?.();
+  }
+</script>
+
+<div class="min-h-screen grid place-items-center p-5 bg-gradient-to-b from-navy-50 to-[#f5f7fa]">
+  <div class="w-full max-w-2xl bg-white border border-slate-200 rounded-2xl p-6 sm:p-9 shadow-lg">
+    <div class="flex items-center justify-between mb-3.5">
+      <span class="text-xs font-bold uppercase tracking-wider text-navy-900 bg-navy-100 px-3 py-1 rounded-full">
+        {section.badge}
+      </span>
+      <span class="text-xs font-semibold text-slate-500">
+        Bagian {stepNumber} dari {totalSteps}
+      </span>
+    </div>
+
+    <h1 class="text-2xl font-extrabold text-navy-950 mb-1.5">{section.directions.headline}</h1>
+    <p class="text-sm font-semibold text-gold-600 mb-4">{section.directions.subtitle}</p>
+    <p class="text-sm sm:text-base text-slate-600 mb-5">{section.directions.intro}</p>
+
+    <div class="flex flex-col gap-2.5 mb-5">
+      {#each section.directions.parts as p}
+        <div class="bg-slate-50 border border-slate-200 rounded-xl px-4 py-3">
+          <strong class="block text-sm text-navy-900 mb-0.5">{p.name}</strong>
+          <span class="text-xs sm:text-sm text-slate-600">{p.desc}</span>
+        </div>
+      {/each}
+    </div>
+
+    <div class="flex items-start gap-3 bg-navy-50 border border-navy-100 rounded-xl px-4 py-3.5 text-navy-800 mb-5">
+      <svg class="shrink-0 mt-0.5" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <circle cx="12" cy="12" r="10" />
+        <line x1="12" y1="16" x2="12" y2="12" />
+        <line x1="12" y1="8" x2="12.01" y2="8" />
+      </svg>
+      <p class="text-xs sm:text-sm leading-relaxed">{section.directions.tip}</p>
+    </div>
+
+    {#if section.id === 'listening'}
+      <div class="border border-dashed border-slate-300 rounded-xl px-4 py-3.5 mb-6 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <strong class="block text-sm text-navy-900">Uji Suara Perangkat</strong>
+          <span class="text-xs text-slate-500">Pastikan speaker atau earphone Anda terdengar jelas sebelum memulai.</span>
+        </div>
+        <button
+          type="button"
+          onclick={testAudio}
+          class="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-800 cursor-pointer transition"
+        >
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+          </svg>
+          Tes Audio
+        </button>
+      </div>
+    {/if}
+
+    <div class="flex flex-wrap items-center justify-between gap-3 pt-2">
+      {#if canGoBack}
+        <button
+          type="button"
+          onclick={handleBack}
+          class="px-4 py-2.5 rounded-lg text-sm font-semibold text-slate-600 hover:bg-slate-100 transition cursor-pointer"
+        >
+          Kembali ke Beranda
+        </button>
+      {:else}
+        <div></div>
+      {/if}
+
+      <button
+        type="button"
+        onclick={handleBegin}
+        class="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-navy-900 hover:bg-navy-800 text-white font-semibold text-sm shadow-sm transition cursor-pointer"
+      >
+        <span>Mulai Bagian Ini</span>
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+          <polyline points="9 18 15 12 9 6" />
+        </svg>
+      </button>
+    </div>
+  </div>
+</div>
