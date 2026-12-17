@@ -20,20 +20,24 @@
   let isPaused = $state(false);
   let progress = $state(0);
   let currentSpeaker = $state('');
+  let lineIndex = $state(0);
+  let totalLines = $state(0);
   let playbackRate = $state(0.96);
   let errorMsg = $state('');
   let showScript = $state(false);
+  let completedOnce = $state(false);
 
   let playsLeft = $derived(Math.max(0, (track?.maxPlays ?? 2) - playsUsed));
   let isActivePlaying = $derived(isPlaying && !isPaused);
 
-  // Sync / stop when switching to a different audio track
+  // Sync / stop ONLY when switching to a different audio track
   $effect(() => {
     const id = trackId;
     const st = getAudioState();
     supported = st.supported;
     playbackRate = st.playbackRate;
     showScript = false;
+    completedOnce = false;
     errorMsg = st.supported
       ? ''
       : 'Browser Anda tidak mendukung pemutar suara otomatis (Web Speech API). Gunakan transkrip bantuan di bawah ini.';
@@ -44,14 +48,21 @@
       isPaused = false;
       progress = 0;
       currentSpeaker = '';
+      lineIndex = 0;
+      totalLines = 0;
     } else if (st.isPlaying && st.scriptId === id) {
       isPlaying = true;
       isPaused = st.isPaused;
+      currentSpeaker = st.currentSpeaker || '';
+      lineIndex = st.lineIndex || 0;
+      totalLines = st.totalLines || 0;
     } else {
       isPlaying = false;
       isPaused = false;
       progress = 0;
       currentSpeaker = '';
+      lineIndex = 0;
+      totalLines = 0;
     }
   });
 
@@ -72,6 +83,7 @@
 
     onConsumePlay?.(trackId);
     errorMsg = '';
+    completedOnce = false;
 
     playAudio(trackId, track.lines, (state) => {
       if (state.scriptId !== trackId) return;
@@ -80,6 +92,9 @@
       isPaused = state.isPaused;
       if (typeof state.progress === 'number') progress = state.progress;
       currentSpeaker = state.currentSpeaker || '';
+      lineIndex = state.lineIndex ?? 0;
+      totalLines = state.totalLines ?? (track?.lines?.length || 0);
+      if (state.ended) completedOnce = true;
       if (state.error) errorMsg = state.error;
     });
   }
@@ -90,6 +105,8 @@
     isPaused = false;
     progress = 0;
     currentSpeaker = '';
+    lineIndex = 0;
+    completedOnce = false;
   }
 
   function handleRate(opt) {
@@ -125,7 +142,11 @@
         <strong class="text-sm sm:text-base">{track?.title}</strong>
         {#if isPlaying && currentSpeaker}
           <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-400/20 text-emerald-300">
-            {currentSpeaker}
+            {currentSpeaker}{#if totalLines > 0} ({lineIndex + 1}/{totalLines}){/if}
+          </span>
+        {:else if completedOnce}
+          <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-white/15 text-slate-200">
+            Selesai diputar
           </span>
         {/if}
       </div>

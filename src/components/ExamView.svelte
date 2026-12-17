@@ -1,4 +1,5 @@
 <script>
+  import { onMount } from 'svelte';
   import { TOEFL_DATA } from '../lib/questions.js';
   import { formatTime } from '../lib/storage.js';
   import { stopAudio } from '../lib/audio.js';
@@ -59,8 +60,8 @@
         : 'normal'
   );
 
-  // Countdown timer lifecycle
-  $effect(() => {
+  // Countdown timer lifecycle (mount/unmount only — never re-run on timer ticks!)
+  onMount(() => {
     warned5Min = session.remainingSeconds <= 300;
     warned1Min = session.remainingSeconds <= 60;
 
