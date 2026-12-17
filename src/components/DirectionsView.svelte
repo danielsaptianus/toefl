@@ -3,6 +3,7 @@
 
   let {
     section,
+    difficulty = 'standard',
     stepNumber = 1,
     totalSteps = 3,
     canGoBack = true,
@@ -10,6 +11,8 @@
     onBegin,
     onNotify
   } = $props();
+
+  let isBeginner = $derived(difficulty === 'beginner');
 
   function testAudio() {
     const ok = playAudio(
@@ -37,17 +40,26 @@
 
 <div class="min-h-screen grid place-items-center p-5 bg-gradient-to-b from-navy-50 to-[#f5f7fa]">
   <div class="w-full max-w-2xl bg-white border border-slate-200 rounded-2xl p-6 sm:p-9 shadow-lg">
-    <div class="flex items-center justify-between mb-3.5">
-      <span class="text-xs font-bold uppercase tracking-wider text-navy-900 bg-navy-100 px-3 py-1 rounded-full">
-        {section.badge}
-      </span>
+    <div class="flex flex-wrap items-center justify-between gap-2 mb-3.5">
+      <div class="flex items-center gap-2">
+        <span class="text-xs font-bold uppercase tracking-wider text-navy-900 bg-navy-100 px-3 py-1 rounded-full">
+          {section.badge}
+        </span>
+        {#if isBeginner}
+          <span class="text-xs font-bold text-emerald-800 bg-emerald-100 border border-emerald-200 px-3 py-1 rounded-full">
+            Practice Pemula
+          </span>
+        {/if}
+      </div>
       <span class="text-xs font-semibold text-slate-500">
         Bagian {stepNumber} dari {totalSteps}
       </span>
     </div>
 
     <h1 class="text-2xl font-extrabold text-navy-950 mb-1.5">{section.directions.headline}</h1>
-    <p class="text-sm font-semibold text-gold-600 mb-4">{section.directions.subtitle}</p>
+    <p class="text-sm font-semibold {isBeginner ? 'text-emerald-700' : 'text-gold-600'} mb-4">
+      {section.directions.subtitle}
+    </p>
     <p class="text-sm sm:text-base text-slate-600 mb-5">{section.directions.intro}</p>
 
     <div class="flex flex-col gap-2.5 mb-5">
@@ -59,7 +71,9 @@
       {/each}
     </div>
 
-    <div class="flex items-start gap-3 bg-navy-50 border border-navy-100 rounded-xl px-4 py-3.5 text-navy-800 mb-5">
+    <div class="flex items-start gap-3 rounded-xl px-4 py-3.5 mb-5 border {isBeginner
+      ? 'bg-emerald-50 border-emerald-200 text-emerald-900'
+      : 'bg-navy-50 border-navy-100 text-navy-800'}">
       <svg class="shrink-0 mt-0.5" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
         <circle cx="12" cy="12" r="10" />
         <line x1="12" y1="16" x2="12" y2="12" />
@@ -104,7 +118,9 @@
       <button
         type="button"
         onclick={handleBegin}
-        class="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-navy-900 hover:bg-navy-800 text-white font-semibold text-sm shadow-sm transition cursor-pointer"
+        class="inline-flex items-center gap-2 px-6 py-3 rounded-xl text-white font-semibold text-sm shadow-sm transition cursor-pointer {isBeginner
+          ? 'bg-emerald-700 hover:bg-emerald-800'
+          : 'bg-navy-900 hover:bg-navy-800'}"
       >
         <span>Mulai Bagian Ini</span>
         <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">

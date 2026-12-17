@@ -5,6 +5,8 @@
     trackId,
     track,
     playsUsed = 0,
+    unlimitedReplay = false,
+    allowTranscriptToggle = false,
     onConsumePlay,
     onNotify
   } = $props();
@@ -27,7 +29,10 @@
   let showScript = $state(false);
   let completedOnce = $state(false);
 
-  let playsLeft = $derived(Math.max(0, (track?.maxPlays ?? 2) - playsUsed));
+  let isUnlimited = $derived(Boolean(unlimitedReplay || track?.unlimitedReplay));
+  let playsLeft = $derived(
+    isUnlimited ? Infinity : Math.max(0, (track?.maxPlays ?? 2) - playsUsed)
+  );
   let isActivePlaying = $derived(isPlaying && !isPaused);
 
   // Sync / stop ONLY when switching to a different audio track
@@ -66,17 +71,10 @@
     }
   });
 
-  function handlePlayClick() {
+  function startFromBeginning() {
     if (!track) return;
-    const st = getAudioState();
 
-    if (st.isPlaying && st.scriptId === trackId) {
-      togglePauseAudio();
-      isPaused = !isPaused;
-      return;
-    }
-
-    if (playsLeft <= 0) {
+    if (!isUnlimited && playsLeft <= 0) {
       onNotify?.('Batas pemutaran untuk rekaman ini telah habis.');
       return;
     }
@@ -97,6 +95,27 @@
       if (state.ended) completedOnce = true;
       if (state.error) errorMsg = state.error;
     });
+  }
+
+  function handlePlayClick() {
+    if (!track) return;
+    const st = getAudioState();
+
+    if (st.isPlaying && st.scriptId === trackId) {
+      togglePauseAudio();
+      isPaused = !isPaused;
+      return;
+    }
+
+    startFromBeginning();
+  }
+
+  function handleRestart() {
+    stopAudio(true);
+    isPlaying = false;
+    isPaused = false;
+    progress = 0;
+    startFromBeginning();
   }
 
   function handleStop() {
@@ -121,7 +140,7 @@
     <button
       type="button"
       onclick={handlePlayClick}
-      disabled={!isPlaying && playsLeft <= 0}
+      disabled={!isUnlimited && !isPlaying && playsLeft <= 0}
       aria-label={isActivePlaying ? 'Jeda audio' : 'Putar audio'}
       class="w-11 h-11 rounded-full bg-gold-500 hover:bg-[#d99b31] disabled:bg-slate-600 disabled:cursor-not-allowed text-white grid place-items-center shrink-0 transition cursor-pointer"
     >
@@ -170,24 +189,59 @@
   </div>
 
   <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
-    <div class="flex items-center gap-2">
-      <span class="bg-white/12 px-2.5 py-1 rounded-full font-semibold text-slate-200">
-        {#if playsLeft > 0}
-          Sisa putar: {playsLeft}x
-        {:else if isPlaying}
-          Pemutaran terakhir...
-        {:else}
-          Batas putar habis
-        {/if}
-      </span>
+    <div class="flex flex-wrap items-center gap-2">
+      {#if isUnlimited}
+        <span class="bg-emerald-400/18 text-emerald-200 border border-emerald-400/25 px-2.5 py-1 rounded-full font-semibold">
+          Putar ulang: Tanpa batas (∞)
+        </span>
+      {:else}
+        <span class="bg-white/12 px-2.5 py-1 rounded-full font-semibold text-slate-200">
+          {#if playsLeft > 0}
+            Sisa putar: {playsLeft}x
+          {:else if isPlaying}
+            Pemutaran terakhir...
+          {:else}
+            Batas putar habis
+          {/if}
+        </span>
+      {/if}
 
       {#if isPlaying}
+        {#if isUnlimited}
+          <button
+            type="button"
+            onclick={handleRestart}
+            class="px-2.5 py-1 rounded-md border border-white/25 text-slate-200 hover:bg-white/10 transition cursor-pointer"
+          >
+            Ulangi
+          </button>
+        {/if}
         <button
           type="button"
           onclick={handleStop}
           class="px-2.5 py-1 rounded-md border border-white/25 text-slate-200 hover:bg-white/10 transition cursor-pointer"
         >
           Berhenti
+        </button>
+      {:else if isUnlimited && completedOnce}
+        <button
+          type="button"
+          onclick={handleRestart}
+          class="px-2.5 py-1 rounded-md border border-emerald-300/40 text-emerald-200 hover:bg-emerald-400/15 transition cursor-pointer font-semibold"
+        >
+          Putar Ulang
+        </button>
+      {/if}
+
+      {#if allowTranscriptToggle && supported && !errorMsg}
+        <button
+          type="button"
+          onclick={() => (showScript = !showScript)}
+          class="px-2.5 py-1 rounded-md border transition cursor-pointer font-semibold {showScript
+            ? 'bg-white text-navy-950 border-white'
+            : 'border-amber-300/40 text-amber-200 hover:bg-amber-400/15'}"
+        >
+          {showScript ? 'Sembunyikan Transkrip' : 'Lihat Transkrip'}
         </button>
       {/if}
     </div>
@@ -208,6 +262,21 @@
     </div>
   </div>
 
+  <!-- Optional Beginner Transcript Drawer -->
+  {#if allowTranscriptToggle && showScript && supported && !errorMsg && track}
+    <div class="mt-3 pt-3 border-t border-white/15 text-xs">
+      <div class="flex items-center justify-between mb-2 text-amber-200">
+        <span class="font-semibold">Transkrip Bantuan (Mode Pemula)</span>
+      </div>
+      <div class="bg-black/30 rounded-lg p-3 text-slate-100 space-y-1.5 leading-relaxed">
+        {#each track.lines as l}
+          <div><strong class="text-[#f6d594]">{l.speaker}:</strong> {l.text}</div>
+        {/each}
+      </div>
+    </div>
+  {/if}
+
+  <!-- Error / Unsupported Browser Fallback -->
   {#if !supported || errorMsg}
     <div class="mt-3 pt-3 border-t border-white/15 text-xs text-amber-200">
       <p class="mb-2">{errorMsg}</p>

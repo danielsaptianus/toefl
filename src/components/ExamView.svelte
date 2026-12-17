@@ -1,6 +1,6 @@
 <script>
   import { onMount } from 'svelte';
-  import { TOEFL_DATA } from '../lib/questions.js';
+  import { getDataset } from '../lib/datasets.js';
   import { formatTime } from '../lib/storage.js';
   import { stopAudio } from '../lib/audio.js';
   import AudioPlayer from './AudioPlayer.svelte';
@@ -25,8 +25,10 @@
   let warned5Min = false;
   let warned1Min = false;
 
+  let dataset = $derived(getDataset(session.difficulty || 'standard'));
+  let isBeginner = $derived((session.difficulty || 'standard') === 'beginner');
   let section = $derived(
-    TOEFL_DATA.sections.find(s => s.id === session.sectionIds[session.currentSectionPos])
+    dataset.sections.find(s => s.id === session.sectionIds[session.currentSectionPos])
   );
   let question = $derived(
     section?.questions[session.currentQuestionIndex] ?? section?.questions[0]
@@ -150,6 +152,11 @@
         <span class="text-[11px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full bg-gold-500/20 text-[#f6d594] shrink-0">
           {section.badge}
         </span>
+        {#if isBeginner}
+          <span class="hidden sm:inline-block text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-400/20 text-emerald-300 shrink-0">
+            Pemula
+          </span>
+        {/if}
         <h2 class="hidden md:block text-sm font-bold truncate">{section.title}</h2>
       </div>
     </div>
@@ -157,7 +164,7 @@
     <!-- Section Stepper -->
     <div class="hidden xl:flex items-center gap-1.5" aria-label="Progres bagian ujian">
       {#each session.sectionIds as id, idx}
-        {@const s = TOEFL_DATA.sections.find(item => item.id === id)}
+        {@const s = dataset.sections.find(item => item.id === id)}
         <span
           class="text-xs font-semibold px-3 py-1 rounded-full
             {idx < session.currentSectionPos
@@ -329,6 +336,8 @@
               trackId={question.audioTrackId}
               track={currentTrack}
               playsUsed={session.audioPlays[question.audioTrackId] || 0}
+              unlimitedReplay={Boolean(section.unlimitedReplay)}
+              allowTranscriptToggle={Boolean(section.allowTranscriptToggle)}
               onConsumePlay={onConsumeAudioPlay}
               {onNotify}
             />

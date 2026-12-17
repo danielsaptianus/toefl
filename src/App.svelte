@@ -1,5 +1,5 @@
 <script>
-  import { TOEFL_DATA } from './lib/questions.js';
+  import { getDataset } from './lib/datasets.js';
   import {
     calculateTotalScore,
     getCEFRLevel,
@@ -37,21 +37,23 @@
     }, duration);
   }
 
-  function getSection(sectionId) {
-    return TOEFL_DATA.sections.find(s => s.id === sectionId);
+  function getSection(difficulty, sectionId) {
+    const ds = getDataset(difficulty);
+    return ds.sections.find(s => s.id === sectionId);
   }
 
   let activeSection = $derived(
-    session ? getSection(session.sectionIds[session.currentSectionPos]) : null
+    session ? getSection(session.difficulty || 'standard', session.sectionIds[session.currentSectionPos]) : null
   );
 
-  function handleStart({ candidateName, mode }) {
+  function handleStart({ candidateName, mode, difficulty = 'standard' }) {
     const sectionIds = mode === 'full' ? ['listening', 'structure', 'reading'] : [mode];
-    const firstSec = getSection(sectionIds[0]);
+    const firstSec = getSection(difficulty, sectionIds[0]);
 
     session = {
       id: 'sess_' + Date.now(),
       candidateName,
+      difficulty,
       mode,
       sectionIds,
       currentSectionPos: 0,
@@ -74,6 +76,7 @@
   function handleResume() {
     const loaded = loadActiveSession();
     if (!loaded) return;
+    if (!loaded.difficulty) loaded.difficulty = 'standard';
     session = loaded;
     currentView = session.phase === 'exam' ? 'exam' : 'directions';
     window.scrollTo({ top: 0 });
@@ -158,7 +161,7 @@
     if (session.currentSectionPos < session.sectionIds.length - 1) {
       session.currentSectionPos += 1;
       session.currentQuestionIndex = 0;
-      const nextSec = getSection(session.sectionIds[session.currentSectionPos]);
+      const nextSec = getSection(session.difficulty || 'standard', session.sectionIds[session.currentSectionPos]);
       session.remainingSeconds = nextSec.durationSeconds;
       session.phase = 'directions';
       saveActiveSession(session);
@@ -171,13 +174,15 @@
   }
 
   function completeExam() {
+    const difficulty = session.difficulty || 'standard';
+    const dataset = getDataset(difficulty);
     const sectionsResult = {};
     let totalCorrect = 0;
     let totalQuestions = 0;
     let totalFlagged = 0;
 
     for (const secId of session.sectionIds) {
-      const sec = getSection(secId);
+      const sec = getSection(difficulty, secId);
       let correct = 0;
       for (const q of sec.questions) {
         totalQuestions++;
@@ -217,12 +222,17 @@
     }
 
     const cefr = getCEFRLevel(totalScore);
-    const modeLabel = isFull
+    const baseModeLabel = isFull
       ? 'Full Test'
       : `Latihan ${sectionsResult[session.sectionIds[0]].shortTitle}`;
+    const modeLabel = difficulty === 'beginner'
+      ? `${baseModeLabel} (Pemula)`
+      : baseModeLabel;
 
     currentResult = {
       candidateName: session.candidateName,
+      difficulty,
+      difficultyLabel: dataset.label,
       mode: session.mode,
       modeLabel,
       sectionIds: [...session.sectionIds],
@@ -242,6 +252,7 @@
 
     history = saveResultToHistory({
       candidateName: currentResult.candidateName,
+      difficulty,
       modeLabel: currentResult.modeLabel,
       sections: {
         listening: sectionsResult.listening ? { scaled: sectionsResult.listening.scaled } : null,
@@ -282,6 +293,7 @@
 {:else if currentView === 'directions' && session && activeSection}
   <DirectionsView
     section={activeSection}
+    difficulty={session.difficulty || 'standard'}
     stepNumber={session.currentSectionPos + 1}
     totalSteps={session.sectionIds.length}
     canGoBack={session.currentSectionPos === 0}

@@ -1,5 +1,5 @@
 <script>
-  import { TOEFL_DATA } from '../lib/questions.js';
+  import { getDataset } from '../lib/datasets.js';
   import { formatDateID, formatTime } from '../lib/storage.js';
 
   const LETTERS = ['A', 'B', 'C', 'D'];
@@ -21,6 +21,8 @@
     return () => cancelAnimationFrame(raf);
   });
 
+  let dataset = $derived(getDataset(result.difficulty || 'standard'));
+  let isBeginner = $derived((result.difficulty || 'standard') === 'beginner');
   let isFull = $derived(result.mode === 'full');
   let singleSection = $derived(!isFull ? result.sections[result.sectionIds[0]] : null);
 
@@ -40,7 +42,7 @@
     const list = [];
     for (const secId of result.sectionIds) {
       if (sectionFilter !== 'all' && sectionFilter !== secId) continue;
-      const sec = TOEFL_DATA.sections.find(s => s.id === secId);
+      const sec = dataset.sections.find(s => s.id === secId);
       if (!sec) continue;
 
       sec.questions.forEach((q, idx) => {
@@ -116,7 +118,7 @@
       <div class="print-exact bg-gradient-to-br from-navy-950 to-navy-800 text-white px-6 sm:px-8 py-7 flex flex-wrap items-center justify-between gap-5">
         <div>
           <span class="block text-[11px] font-bold tracking-widest text-[#f6d594] mb-1.5">
-            TOEFL ITP® PRACTICE SCORE REPORT
+            {isBeginner ? 'TOEFL ITP® PRACTICE PEMULA — SCORE REPORT' : 'TOEFL ITP® PRACTICE SCORE REPORT'}
           </span>
           <h1 class="font-serif text-3xl font-semibold mb-1">{result.candidateName}</h1>
           <p class="text-xs sm:text-sm text-slate-300">
@@ -172,7 +174,7 @@
 
         <!-- Section Breakdown -->
         <div class="lg:col-span-8 grid grid-cols-1 md:grid-cols-3 gap-3.5">
-          {#each TOEFL_DATA.sections as sec}
+          {#each dataset.sections as sec}
             {@const sr = result.sections[sec.id]}
             {#if sr}
               {@const pct = Math.round((sr.correct / sr.total) * 100)}
@@ -252,7 +254,7 @@
               Semua
             </button>
             {#each result.sectionIds as secId}
-              {@const sec = TOEFL_DATA.sections.find(s => s.id === secId)}
+              {@const sec = dataset.sections.find(s => s.id === secId)}
               <button
                 type="button"
                 onclick={() => (sectionFilter = secId)}
