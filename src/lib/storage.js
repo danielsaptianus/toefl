@@ -1,23 +1,25 @@
 /**
  * LocalStorage helpers & formatting utilities
+ * Uses isolated session keys per test mode (standard, beginner, ptesol, ptesol_practice)
+ * so auto-saved progress never collides across modes.
  */
 
-const SESSION_KEY = 'toefl_itp_active_session_v1';
+const SESSION_KEYS = {
+  standard: 'toefl_itp_active_session_v1',
+  beginner: 'toefl_itp_active_session_beginner_v1',
+  ptesol: 'toefl_itp_active_session_ptesol_v1',
+  ptesol_practice: 'toefl_itp_active_session_ptesol_practice_v1'
+};
+
 const HISTORY_KEY = 'toefl_itp_history_v1';
 
-export function saveActiveSession(session) {
-  if (!session) return;
-  try {
-    localStorage.setItem(SESSION_KEY, JSON.stringify(session));
-  } catch {
-    // ignore storage quota errors
-  }
+function getSessionKey(difficulty = 'standard') {
+  return SESSION_KEYS[difficulty] || SESSION_KEYS.standard;
 }
 
-export function loadActiveSession() {
+function parseSessionRaw(raw) {
+  if (!raw) return null;
   try {
-    const raw = localStorage.getItem(SESSION_KEY);
-    if (!raw) return null;
     const parsed = JSON.parse(raw);
     if (!parsed || !Array.isArray(parsed.sectionIds) || !parsed.sectionIds.length) return null;
     return parsed;
@@ -26,9 +28,56 @@ export function loadActiveSession() {
   }
 }
 
-export function clearActiveSession() {
+export function saveActiveSession(session) {
+  if (!session) return;
+  const difficulty = session.difficulty || 'standard';
   try {
-    localStorage.removeItem(SESSION_KEY);
+    localStorage.setItem(getSessionKey(difficulty), JSON.stringify(session));
+  } catch {
+    // ignore storage quota errors
+  }
+}
+
+export function loadActiveSession(difficulty = 'standard') {
+  try {
+    const key = getSessionKey(difficulty);
+    const parsed = parseSessionRaw(localStorage.getItem(key));
+    if (parsed) {
+      const actualDifficulty = parsed.difficulty || 'standard';
+      if (difficulty === 'standard' && actualDifficulty !== 'standard') {
+        return null;
+      }
+      return { ...parsed, difficulty: actualDifficulty };
+    }
+
+    // Legacy fallback for older beginner sessions stored under the standard key
+    if (difficulty === 'beginner') {
+      const legacy = parseSessionRaw(localStorage.getItem(SESSION_KEYS.standard));
+      if (legacy && legacy.difficulty === 'beginner') {
+        localStorage.setItem(SESSION_KEYS.beginner, JSON.stringify(legacy));
+        localStorage.removeItem(SESSION_KEYS.standard);
+        return legacy;
+      }
+    }
+
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+export function loadAllActiveSessions() {
+  return {
+    standard: loadActiveSession('standard'),
+    beginner: loadActiveSession('beginner'),
+    ptesol: loadActiveSession('ptesol'),
+    ptesol_practice: loadActiveSession('ptesol_practice')
+  };
+}
+
+export function clearActiveSession(difficulty = 'standard') {
+  try {
+    localStorage.removeItem(getSessionKey(difficulty));
   } catch {
     // ignore
   }
