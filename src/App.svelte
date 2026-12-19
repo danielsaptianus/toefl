@@ -10,6 +10,7 @@
     clearActiveSession,
     clearHistoryStorage,
     loadActiveSession,
+    loadAllActiveSessions,
     loadHistory,
     saveActiveSession,
     saveResultToHistory
@@ -22,7 +23,7 @@
 
   let currentView = $state('home'); // 'home' | 'directions' | 'exam' | 'results'
   let session = $state(null);
-  let savedSession = $state(loadActiveSession());
+  let savedSessions = $state(loadAllActiveSessions());
   let history = $state(loadHistory());
   let currentResult = $state(null);
 
@@ -68,23 +69,22 @@
     };
 
     saveActiveSession(session);
-    savedSession = session;
+    savedSessions = loadAllActiveSessions();
     currentView = 'directions';
     window.scrollTo({ top: 0 });
   }
 
-  function handleResume() {
-    const loaded = loadActiveSession();
+  function handleResume(difficulty = 'standard') {
+    const loaded = loadActiveSession(difficulty);
     if (!loaded) return;
-    if (!loaded.difficulty) loaded.difficulty = 'standard';
     session = loaded;
     currentView = session.phase === 'exam' ? 'exam' : 'directions';
     window.scrollTo({ top: 0 });
   }
 
-  function handleDiscardSession() {
-    clearActiveSession();
-    savedSession = null;
+  function handleDiscardSession(difficulty = 'standard') {
+    clearActiveSession(difficulty);
+    savedSessions = loadAllActiveSessions();
     showToast('Sesi tes sebelumnya dihapus.');
   }
 
@@ -225,9 +225,14 @@
     const baseModeLabel = isFull
       ? 'Full Test'
       : `Latihan ${sectionsResult[session.sectionIds[0]].shortTitle}`;
+
     const modeLabel = difficulty === 'beginner'
       ? `${baseModeLabel} (Pemula)`
-      : baseModeLabel;
+      : difficulty === 'ptesol'
+        ? `${baseModeLabel} (PTESOL UPI)`
+        : difficulty === 'ptesol_practice'
+          ? `${baseModeLabel} (Practice PTESOL)`
+          : baseModeLabel;
 
     currentResult = {
       candidateName: session.candidateName,
@@ -264,8 +269,8 @@
       completedAt: currentResult.completedAt
     });
 
-    clearActiveSession();
-    savedSession = null;
+    clearActiveSession(difficulty);
+    savedSessions = loadAllActiveSessions();
     session = null;
     currentView = 'results';
     window.scrollTo({ top: 0 });
@@ -274,7 +279,7 @@
   function handleReturnHome() {
     stopAudio(true);
     currentResult = null;
-    savedSession = loadActiveSession();
+    savedSessions = loadAllActiveSessions();
     history = loadHistory();
     currentView = 'home';
     window.scrollTo({ top: 0 });
@@ -283,7 +288,7 @@
 
 {#if currentView === 'home'}
   <HomeView
-    {savedSession}
+    {savedSessions}
     {history}
     onStart={handleStart}
     onResume={handleResume}

@@ -13,6 +13,8 @@
   } = $props();
 
   let isBeginner = $derived(difficulty === 'beginner');
+  let isPtesol = $derived(difficulty === 'ptesol');
+  let isPtesolPractice = $derived(difficulty === 'ptesol_practice');
 
   function testAudio() {
     const ok = playAudio(
@@ -49,6 +51,14 @@
           <span class="text-xs font-bold text-emerald-800 bg-emerald-100 border border-emerald-200 px-3 py-1 rounded-full">
             Practice Pemula
           </span>
+        {:else if isPtesol}
+          <span class="text-xs font-bold text-rose-800 bg-rose-100 border border-rose-200 px-3 py-1 rounded-full">
+            PTESOL UPI
+          </span>
+        {:else if isPtesolPractice}
+          <span class="text-xs font-bold text-amber-800 bg-amber-100 border border-amber-200 px-3 py-1 rounded-full">
+            Practice PTESOL
+          </span>
         {/if}
       </div>
       <span class="text-xs font-semibold text-slate-500">
@@ -57,7 +67,7 @@
     </div>
 
     <h1 class="text-2xl font-extrabold text-navy-950 mb-1.5">{section.directions.headline}</h1>
-    <p class="text-sm font-semibold {isBeginner ? 'text-emerald-700' : 'text-gold-600'} mb-4">
+    <p class="text-sm font-semibold {isPtesol ? 'text-rose-800' : isPtesolPractice ? 'text-amber-700' : isBeginner ? 'text-emerald-700' : 'text-gold-600'} mb-4">
       {section.directions.subtitle}
     </p>
     <p class="text-sm sm:text-base text-slate-600 mb-5">{section.directions.intro}</p>
@@ -71,9 +81,13 @@
       {/each}
     </div>
 
-    <div class="flex items-start gap-3 rounded-xl px-4 py-3.5 mb-5 border {isBeginner
-      ? 'bg-emerald-50 border-emerald-200 text-emerald-900'
-      : 'bg-navy-50 border-navy-100 text-navy-800'}">
+    <div class="flex items-start gap-3 rounded-xl px-4 py-3.5 mb-5 border {isPtesol
+      ? 'bg-rose-50 border-rose-200 text-rose-900'
+      : isPtesolPractice
+        ? 'bg-amber-50 border-amber-200 text-amber-900'
+        : isBeginner
+          ? 'bg-emerald-50 border-emerald-200 text-emerald-900'
+          : 'bg-navy-50 border-navy-100 text-navy-800'}">
       <svg class="shrink-0 mt-0.5" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
         <circle cx="12" cy="12" r="10" />
         <line x1="12" y1="16" x2="12" y2="12" />
@@ -118,9 +132,13 @@
       <button
         type="button"
         onclick={handleBegin}
-        class="inline-flex items-center gap-2 px-6 py-3 rounded-xl text-white font-semibold text-sm shadow-sm transition cursor-pointer {isBeginner
-          ? 'bg-emerald-700 hover:bg-emerald-800'
-          : 'bg-navy-900 hover:bg-navy-800'}"
+        class="inline-flex items-center gap-2 px-6 py-3 rounded-xl text-white font-semibold text-sm shadow-sm transition cursor-pointer {isPtesol
+          ? 'bg-rose-900 hover:bg-rose-800'
+          : isPtesolPractice
+            ? 'bg-amber-700 hover:bg-amber-800'
+            : isBeginner
+              ? 'bg-emerald-700 hover:bg-emerald-800'
+              : 'bg-navy-900 hover:bg-navy-800'}"
       >
         <span>Mulai Bagian Ini</span>
         <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">

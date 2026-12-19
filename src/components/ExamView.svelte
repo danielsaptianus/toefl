@@ -27,6 +27,8 @@
 
   let dataset = $derived(getDataset(session.difficulty || 'standard'));
   let isBeginner = $derived((session.difficulty || 'standard') === 'beginner');
+  let isPtesol = $derived((session.difficulty || 'standard') === 'ptesol');
+  let isPtesolPractice = $derived((session.difficulty || 'standard') === 'ptesol_practice');
   let section = $derived(
     dataset.sections.find(s => s.id === session.sectionIds[session.currentSectionPos])
   );
@@ -155,6 +157,14 @@
         {#if isBeginner}
           <span class="hidden sm:inline-block text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-400/20 text-emerald-300 shrink-0">
             Pemula
+          </span>
+        {:else if isPtesol}
+          <span class="hidden sm:inline-block text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-rose-400/25 text-rose-200 shrink-0">
+            PTESOL UPI
+          </span>
+        {:else if isPtesolPractice}
+          <span class="hidden sm:inline-block text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-amber-400/25 text-amber-200 shrink-0">
+            Practice PTESOL
           </span>
         {/if}
         <h2 class="hidden md:block text-sm font-bold truncate">{section.title}</h2>
@@ -336,6 +346,7 @@
               trackId={question.audioTrackId}
               track={currentTrack}
               playsUsed={session.audioPlays[question.audioTrackId] || 0}
+              maxPlays={section.maxPlays}
               unlimitedReplay={Boolean(section.unlimitedReplay)}
               allowTranscriptToggle={Boolean(section.allowTranscriptToggle)}
               onConsumePlay={onConsumeAudioPlay}

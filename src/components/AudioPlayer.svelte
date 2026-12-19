@@ -5,6 +5,7 @@
     trackId,
     track,
     playsUsed = 0,
+    maxPlays = undefined,
     unlimitedReplay = false,
     allowTranscriptToggle = false,
     onConsumePlay,
@@ -30,8 +31,9 @@
   let completedOnce = $state(false);
 
   let isUnlimited = $derived(Boolean(unlimitedReplay || track?.unlimitedReplay));
+  let effectiveMaxPlays = $derived(track?.maxPlays ?? maxPlays ?? 2);
   let playsLeft = $derived(
-    isUnlimited ? Infinity : Math.max(0, (track?.maxPlays ?? 2) - playsUsed)
+    isUnlimited ? Infinity : Math.max(0, effectiveMaxPlays - playsUsed)
   );
   let isActivePlaying = $derived(isPlaying && !isPaused);
 
@@ -266,7 +268,7 @@
   {#if allowTranscriptToggle && showScript && supported && !errorMsg && track}
     <div class="mt-3 pt-3 border-t border-white/15 text-xs">
       <div class="flex items-center justify-between mb-2 text-amber-200">
-        <span class="font-semibold">Transkrip Bantuan (Mode Pemula)</span>
+        <span class="font-semibold">Transkrip Bantuan (Mode Latihan)</span>
       </div>
       <div class="bg-black/30 rounded-lg p-3 text-slate-100 space-y-1.5 leading-relaxed">
         {#each track.lines as l}

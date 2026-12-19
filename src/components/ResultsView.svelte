@@ -23,6 +23,8 @@
 
   let dataset = $derived(getDataset(result.difficulty || 'standard'));
   let isBeginner = $derived((result.difficulty || 'standard') === 'beginner');
+  let isPtesol = $derived((result.difficulty || 'standard') === 'ptesol');
+  let isPtesolPractice = $derived((result.difficulty || 'standard') === 'ptesol_practice');
   let isFull = $derived(result.mode === 'full');
   let singleSection = $derived(!isFull ? result.sections[result.sectionIds[0]] : null);
 
@@ -118,7 +120,13 @@
       <div class="print-exact bg-gradient-to-br from-navy-950 to-navy-800 text-white px-6 sm:px-8 py-7 flex flex-wrap items-center justify-between gap-5">
         <div>
           <span class="block text-[11px] font-bold tracking-widest text-[#f6d594] mb-1.5">
-            {isBeginner ? 'TOEFL ITP® PRACTICE PEMULA — SCORE REPORT' : 'TOEFL ITP® PRACTICE SCORE REPORT'}
+            {isPtesol
+              ? 'PTESOL® UPI SIMULATION — SCORE REPORT'
+              : isPtesolPractice
+                ? 'PRACTICE PTESOL® UPI — SCORE REPORT'
+                : isBeginner
+                  ? 'TOEFL ITP® PRACTICE PEMULA — SCORE REPORT'
+                  : 'TOEFL ITP® PRACTICE SCORE REPORT'}
           </span>
           <h1 class="font-serif text-3xl font-semibold mb-1">{result.candidateName}</h1>
           <p class="text-xs sm:text-sm text-slate-300">
